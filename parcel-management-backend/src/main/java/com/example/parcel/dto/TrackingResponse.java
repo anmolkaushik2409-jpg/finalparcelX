@@ -10,6 +10,8 @@ public class TrackingResponse {
     private String status;
     private String pickupAddress;
     private String dropLocation;
+    private String deliveryType;
+    private String packagingType;
     private String message;
 }
 

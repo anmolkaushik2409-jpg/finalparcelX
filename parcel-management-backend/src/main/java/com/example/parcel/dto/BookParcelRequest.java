@@ -14,6 +14,8 @@ public class BookParcelRequest {
     private String dropCity;
     private String dropContactInfo;
     private Double weight;
+    private String deliveryType;
+    private String packagingType;
     private LocalDate pickupDate;
 }
 

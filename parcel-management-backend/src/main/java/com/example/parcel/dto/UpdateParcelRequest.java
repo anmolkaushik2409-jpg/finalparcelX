@@ -13,6 +13,8 @@ public class UpdateParcelRequest {
     private String dropLocation;
     private String dropCity;
     private String dropContactInfo;
+    private String deliveryType;
+    private String packagingType;
     private LocalDate pickupDate;
 }
 

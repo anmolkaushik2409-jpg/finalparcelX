@@ -18,14 +18,16 @@ public class ParcelService {
     @Autowired
     private UserRepository userRepository;
 
-    private static final double COST_PER_KG = 5.0;
+    private static final double BASE_RATE = 50.0;
+    private static final double COST_PER_GRAM = 0.02;
+    private static final double TAX_RATE = 0.05;
 
     // Book a parcel for a user
     public ParcelResponse bookParcel(BookParcelRequest request, String username) {
         User user = userRepository.findByUsername(username)
                 .orElseThrow(() -> new RuntimeException("User not found"));
 
-        double cost = request.getWeight() * COST_PER_KG;
+        double cost = calculateServiceCost(request.getWeight(), request.getDeliveryType(), request.getPackagingType());
         String trackingId = generateTrackingId();
 
         Parcel parcel = Parcel.builder()
@@ -38,6 +40,8 @@ public class ParcelService {
                 .dropCity(request.getDropCity())
                 .dropContactInfo(request.getDropContactInfo())
                 .weight(request.getWeight())
+                .deliveryType(normalizeDeliveryType(request.getDeliveryType()))
+                .packagingType(normalizePackagingType(request.getPackagingType()))
                 .cost(cost)
                 .pickupDate(request.getPickupDate())
                 .status(Parcel.ParcelStatus.CREATED)
@@ -68,6 +72,8 @@ public class ParcelService {
                 .status(parcel.getStatus().toString())
                 .pickupAddress(parcel.getPickupAddress())
                 .dropLocation(parcel.getDropLocation())
+                .deliveryType(parcel.getDeliveryType())
+                .packagingType(parcel.getPackagingType())
                 .message("Parcel is " + parcel.getStatus().toString())
                 .build();
     }
@@ -100,6 +106,9 @@ public class ParcelService {
         parcel.setDropLocation(request.getDropLocation());
         parcel.setDropCity(request.getDropCity());
         parcel.setDropContactInfo(request.getDropContactInfo());
+        parcel.setDeliveryType(normalizeDeliveryType(request.getDeliveryType()));
+        parcel.setPackagingType(normalizePackagingType(request.getPackagingType()));
+        parcel.setCost(calculateServiceCost(parcel.getWeight(), parcel.getDeliveryType(), parcel.getPackagingType()));
         parcel.setPickupDate(request.getPickupDate());
         parcel.setUpdatedAt(LocalDateTime.now());
 
@@ -162,6 +171,8 @@ public class ParcelService {
                 .pickupAddress(parcel.getPickupAddress())
                 .dropLocation(parcel.getDropLocation())
                 .weight(parcel.getWeight())
+                .deliveryType(parcel.getDeliveryType())
+                .packagingType(parcel.getPackagingType())
                 .cost(parcel.getCost())
                 .status(parcel.getStatus().toString())
                 .createdAt(parcel.getCreatedAt().toString())
@@ -177,6 +188,8 @@ public class ParcelService {
                 .dropLocation(parcel.getDropLocation())
                 .dropCity(parcel.getDropCity())
                 .weight(parcel.getWeight())
+                .deliveryType(parcel.getDeliveryType())
+                .packagingType(parcel.getPackagingType())
                 .cost(parcel.getCost())
                 .pickupDate(parcel.getPickupDate())
                 .status(parcel.getStatus().toString())
@@ -187,5 +200,40 @@ public class ParcelService {
 
     private String generateTrackingId() {
         return "TRK-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
+    }
+
+    private double calculateServiceCost(Double weightInGrams, String deliveryType, String packagingType) {
+        double weight = weightInGrams != null ? weightInGrams : 0.0;
+        double subtotal = BASE_RATE + (COST_PER_GRAM * weight) + getDeliveryCharge(deliveryType) + getPackagingCharge(packagingType);
+        return Math.round(subtotal * (1 + TAX_RATE) * 100.0) / 100.0;
+    }
+
+    private double getDeliveryCharge(String deliveryType) {
+        return switch (normalizeDeliveryType(deliveryType)) {
+            case "EXPRESS" -> 80.0;
+            case "SAME_DAY" -> 150.0;
+            default -> 30.0;
+        };
+    }
+
+    private double getPackagingCharge(String packagingType) {
+        return "PREMIUM".equals(normalizePackagingType(packagingType)) ? 30.0 : 10.0;
+    }
+
+    private String normalizeDeliveryType(String deliveryType) {
+        if (deliveryType == null || deliveryType.isBlank()) {
+            return "STANDARD";
+        }
+        String normalized = deliveryType.trim().toUpperCase().replace("-", "_").replace(" ", "_");
+        if (normalized.contains("SAME")) return "SAME_DAY";
+        if (normalized.contains("EXPRESS")) return "EXPRESS";
+        return "STANDARD";
+    }
+
+    private String normalizePackagingType(String packagingType) {
+        if (packagingType == null || packagingType.isBlank()) {
+            return "BASIC";
+        }
+        return packagingType.trim().toUpperCase().contains("PREMIUM") ? "PREMIUM" : "BASIC";
     }
 }

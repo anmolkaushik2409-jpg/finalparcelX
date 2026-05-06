@@ -1,5 +1,6 @@
 package com.example.parcel.util;
 import java.util.regex.Pattern;
+import java.time.YearMonth;
 
 public class ValidationUtil {
     private static final String USERNAME_PATTERN = "^[a-zA-Z0-9_]{3,20}$";
@@ -7,8 +8,8 @@ public class ValidationUtil {
     private static final String EMAIL_PATTERN = "^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+\\.[A-Z|a-z]{2,}$";
     private static final String PHONE_PATTERN = "^[0-9]{10}$";
     private static final String UPI_PATTERN = "^[a-zA-Z0-9._-]+@[a-zA-Z]{3,}$";
-    private static final String CARD_NUMBER_PATTERN = "^[0-9]{13,19}$";
-    private static final String CVV_PATTERN = "^[0-9]{3,4}$";
+    private static final String CARD_NUMBER_PATTERN = "^[0-9]{16}$";
+    private static final String CVV_PATTERN = "^[0-9]{3}$";
     private static final String EXPIRY_PATTERN = "^(0[1-9]|1[0-2])/\\d{2}$";
 
     public static boolean isValidUsername(String username) {
@@ -32,10 +33,11 @@ public class ValidationUtil {
     }
 
     public static boolean isValidCardNumber(String cardNumber) {
-        if (cardNumber == null || !Pattern.matches(CARD_NUMBER_PATTERN, cardNumber)) {
+        if (cardNumber == null) {
             return false;
         }
-        return luhnCheck(cardNumber);
+        String normalizedCardNumber = cardNumber.replaceAll("\\D", "");
+        return Pattern.matches(CARD_NUMBER_PATTERN, normalizedCardNumber) && luhnCheck(normalizedCardNumber);
     }
 
     public static boolean isValidCVV(String cvv) {
@@ -43,7 +45,14 @@ public class ValidationUtil {
     }
 
     public static boolean isValidExpiryDate(String expiryDate) {
-        return expiryDate != null && Pattern.matches(EXPIRY_PATTERN, expiryDate);
+        if (expiryDate == null || !Pattern.matches(EXPIRY_PATTERN, expiryDate)) {
+            return false;
+        }
+
+        String[] parts = expiryDate.split("/");
+        int month = Integer.parseInt(parts[0]);
+        int year = 2000 + Integer.parseInt(parts[1]);
+        return YearMonth.of(year, month).isAfter(YearMonth.now());
     }
 
     private static boolean luhnCheck(String cardNumber) {

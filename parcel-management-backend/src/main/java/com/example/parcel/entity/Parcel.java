@@ -34,6 +34,10 @@ public class Parcel {
     @Column(nullable = false)
     private Double weight;
     @Column(nullable = false)
+    private String deliveryType;
+    @Column(nullable = false)
+    private String packagingType;
+    @Column(nullable = false)
     private Double cost;
     @Column(nullable = false)
     private LocalDate pickupDate;

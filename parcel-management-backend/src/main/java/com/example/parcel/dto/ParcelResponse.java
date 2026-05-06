@@ -15,6 +15,8 @@ public class ParcelResponse {
     private String dropLocation;
     private String dropCity;
     private Double weight;
+    private String deliveryType;
+    private String packagingType;
     private Double cost;
     private LocalDate pickupDate;
     private String status;
