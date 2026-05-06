@@ -46,4 +46,3 @@ npm start
 - The frontend talks to `http://localhost:8080/api`
 - The sample parcel ID is `1`
 - Java 21 is used for the backend
-
